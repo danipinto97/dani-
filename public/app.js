@@ -17,6 +17,18 @@ const initials = (n) => n.split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2
 const pct = (g) => (g.value / g.scale) * 100;
 const scoreTxt = (g) => g.scale === 100 ? `${num(g.value)}%` : `${num(g.value)}/${num(g.scale)}`;
 const scoreCls = (g) => pct(g) >= 70 ? 'hi' : pct(g) >= 50 ? 'mid' : 'lo';
+// Janelas de confirmação/aviso dentro da app (sem alert/confirm do navegador)
+function modal(html, buttons) {
+  return new Promise((resolve) => {
+    const d = document.createElement('dialog');
+    d.innerHTML = `<div>${html}</div><div class="row" style="margin-top:16px"><span class="spacer"></span>${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`;
+    document.body.appendChild(d); d.showModal();
+    d.querySelectorAll('[data-i]').forEach((b) => b.onclick = () => { d.close(); d.remove(); resolve(buttons[b.dataset.i].value); });
+    d.addEventListener('cancel', () => { d.remove(); resolve(false); });
+  });
+}
+const ask = (msg, ok = 'Confirmar') => modal(`<p style="margin:0;font-size:17px">${esc(msg)}</p>`, [{ label: 'Cancelar', cls: 'ghost', value: false }, { label: ok, cls: 'danger', value: true }]);
+const info = (html) => modal(html, [{ label: 'OK', value: true }]);
 const toast = (msg) => {
   const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg;
   document.body.appendChild(t); setTimeout(() => t.remove(), 3200);
@@ -329,21 +341,21 @@ async function studentDialog(id) {
     try { await api(`/api/students/${id}/grades`, { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); toast('Classificação lançada — pais notificados'); state.tab['a' + id] = 'grades'; studentDialog(id); }
     catch (err) { dlg.querySelector('#gerr').textContent = err.message; }
   };
-  dlg.querySelectorAll('[data-delgrade]').forEach((b) => b.onclick = async () => { if (confirm('Apagar esta classificação?')) { await api(`/api/grades/${b.dataset.delgrade}`, { method: 'DELETE' }); studentDialog(id); } });
+  dlg.querySelectorAll('[data-delgrade]').forEach((b) => b.onclick = async () => { if (await ask('Apagar esta classificação?', 'Apagar')) { await api(`/api/grades/${b.dataset.delgrade}`, { method: 'DELETE' }); studentDialog(id); } });
   dlg.querySelectorAll('[data-reset]').forEach((b) => b.onclick = async () => {
     const r = await api(`/api/parents/${b.dataset.reset}/reset`, { method: 'POST' });
-    alert(`Nova palavra-passe temporária: ${r.tempPassword}`);
+    info(`<h2>Nova palavra-passe</h2><p>Palavra-passe temporária: <span class="code">${esc(r.tempPassword)}</span></p>`);
   });
   dlg.querySelector('#p')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
     try {
       const r = await api(`/api/students/${id}/parents`, { method: 'POST', body: f });
-      if (r.tempPassword) alert(`Conta criada.\nEmail: ${f.email}\nPalavra-passe: ${r.tempPassword}`);
+      if (r.tempPassword) await info(`<h2>Conta criada</h2><p>Email: <span class="code">${esc(f.email)}</span><br>Palavra-passe: <span class="code">${esc(r.tempPassword)}</span></p>`);
       studentDialog(id);
     } catch (err) { toast(err.message); }
   });
-  dlg.querySelector('#del').onclick = async () => { if (confirm(`Remover ${s.name}?`)) { await api(`/api/students/${id}`, { method: 'DELETE' }); dlg.close(); loadAdmin(); } };
+  dlg.querySelector('#del').onclick = async () => { if (await ask(`Remover ${s.name}?`, 'Remover')) { await api(`/api/students/${id}`, { method: 'DELETE' }); dlg.close(); loadAdmin(); } };
 }
 
 boot();
