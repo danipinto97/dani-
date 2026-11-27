@@ -1,0 +1,26 @@
+{
+  "name": "academia-suriso",
+  "version": "1.0.0",
+  "description": "App da Academia Su.Ri.So: presenças, classificações e notificações para os pais",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --no-warnings server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/danipinto97/dani-.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/danipinto97/dani-/issues"
+  },
+  "homepage": "https://github.com/danipinto97/dani-#readme",
+  "dependencies": {
+    "express": "^5.3.0",
+    "web-push": "^3.6.7"
+  },
+  "engines": {
+    "node": ">=22.13"
+  }
+}

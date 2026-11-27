@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5A623">
+  <title>Quiosque · Su.Ri.So</title>
+  <link rel="icon" href="/icon.svg">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
+  <style>
+    body { min-height: 100dvh; display: grid; place-items: center; background: var(--brand); color: #1F3A5F; padding: 16px; }
+    .k { width: 100%; max-width: 380px; text-align: center; }
+    .k img { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 4px 16px rgba(0,0,0,.12); }
+    .k h1 { font-size: 26px; margin: 12px 0 4px; }
+    .dots { display: flex; justify-content: center; gap: 14px; margin: 24px 0; }
+    .dots i { width: 18px; height: 18px; border-radius: 50%; border: 3px solid #1F3A5F; }
+    .dots i.f { background: #1F3A5F; }
+    .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .pad button { aspect-ratio: 1.4; border: 0; border-radius: 18px; background: #FFF8EC; color: #1F3A5F; font-size: 30px; font-weight: 800; cursor: pointer; box-shadow: 0 2px 0 rgba(0,0,0,.12); }
+    .pad button:active { transform: translateY(2px); box-shadow: none; }
+    .res { position: fixed; inset: 0; display: grid; place-items: center; background: #FFF8EC; color: #1F2A37; text-align: center; padding: 24px; }
+    .res .big { font-size: 80px; }
+    .res h2 { font-size: 30px; margin: 8px 0; color: #1F3A5F; }
+    .res p { font-size: 20px; color: #4B5563; }
+    .res.err h2 { color: #B91C1C; }
+    a.exit { position: fixed; top: calc(12px + env(safe-area-inset-top)); left: 12px; color: #1F3A5F; opacity: .6; font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <a class="exit" href="/">← Sair</a>
+  <div class="k">
+    <img src="/icon.svg" alt="">
+    <h1>Bem-vindo à Su.Ri.So!</h1>
+    <div>Marca o teu código para entrar ou sair</div>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad"></div>
+  </div>
+  <div class="res hidden" id="res"></div>
+<script>
+let pin = '';
+const pad = document.getElementById('pad'), dots = document.getElementById('dots'), res = document.getElementById('res');
+['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach((k) => {
+  const b = document.createElement('button'); b.textContent = k; b.onclick = () => press(k); pad.appendChild(b);
+});
+document.addEventListener('keydown', (e) => { if (/^\d$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter') press('✓'); });
+function draw() { [...dots.children].forEach((d, i) => d.classList.toggle('f', i < pin.length)); }
+function press(k) {
+  if (!res.classList.contains('hidden')) return;
+  if (k === '⌫') pin = pin.slice(0, -1);
+  else if (k === '✓') { if (pin.length) submit(); }
+  else if (pin.length < 4) { pin += k; if (pin.length === 4) setTimeout(submit, 150); }
+  draw();
+}
+function show(html, err) {
+  res.className = 'res' + (err ? ' err' : ''); res.innerHTML = `<div>${html}</div>`;
+  setTimeout(() => { res.className = 'res hidden'; pin = ''; draw(); }, err ? 2200 : 3500);
+}
+async function submit() {
+  const p = pin; pin = ''; draw();
+  try {
+    const r = await fetch('/api/kiosk/checkin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin: p }) });
+    const d = await r.json();
+    if (r.status === 401 || r.status === 403) { show('<div class="big">🔒</div><h2>Quiosque sem sessão</h2><p>A direção tem de iniciar sessão neste dispositivo.</p>', true); setTimeout(() => location.href = '/', 2300); return; }
+    if (!r.ok) return show(`<div class="big">🤔</div><h2>${d.error || 'Erro'}</h2><p>Tenta outra vez.</p>`, true);
+    const first = d.name.split(' ')[0].replace(/[<>&]/g, '');
+    const t = new Date(d.at).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+    show(d.kind === 'in'
+      ? `<div class="big">😄</div><h2>Olá, ${first}!</h2><p>Entrada às ${t}. Bom estudo!<br><small>Os teus pais já foram avisados.</small></p>`
+      : `<div class="big">👋</div><h2>Até amanhã, ${first}!</h2><p>Saída às ${t}.<br><small>Os teus pais já foram avisados.</small></p>`);
+  } catch { show('<div class="big">📡</div><h2>Sem ligação</h2><p>Verifica a internet.</p>', true); }
+}
+</script>
+</body>
+</html>

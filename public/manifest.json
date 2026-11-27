@@ -1,0 +1,13 @@
+{
+  "name": "Academia Su.Ri.So",
+  "short_name": "Su.Ri.So",
+  "description": "Presenças, classificações e avisos da Academia Su.Ri.So",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF8EC",
+  "theme_color": "#F5A623",
+  "lang": "pt-PT",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
