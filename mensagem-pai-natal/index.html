@@ -130,7 +130,7 @@ body.guiao .dir{display:inline}
 <main class="wrap">
 <section class="leitor" aria-label="Ouvir a mensagem">
 <button id="play" class="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i1" d="M8 5v14l11-7z"/><path class="i2" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span>Ouvir a mensagem</span></button>
-<div class="barra"><input id="pos" type="range" min="0" max="151" step="0.1" value="0" aria-label="Posição na gravação"><span id="tempo">0:00 / 2:31</span></div>
+<div class="barra"><input id="pos" type="range" min="0" max="122.3" step="0.1" value="0" aria-label="Posição na gravação"><span id="tempo">0:00 / 2:02</span></div>
 <div class="chips">
 <button id="denovo" class="chip" type="button">Recomeçar</button>
 <button id="guiao" class="chip" type="button" aria-pressed="false">Indicações de voz</button>
@@ -236,7 +236,7 @@ $$('#carta p:not(.ass)').forEach((p,pi)=>{
 });
 
 /* ---------- gravação ---------- */
-const T=[2.03, 3.59, 9.03, 15.37, 18.68, 24.08, 25.98, 35.8, 42.18, 45.85, 49.91, 58.95, 62.72, 72.6, 79.32, 98.24, 105.67, 110.35, 122.17, 131.85, 140.51];
+const T=[2.02, 3.35, 8.31, 13.11, 16.55, 20.52, 22.09, 29.79, 34.27, 37.78, 40.65, 48.07, 52.12, 60.18, 64.56, 78.28, 84.14, 88.17, 97.31, 105.72, 112.6];
 const says=items.filter(x=>x.k==='say');says.forEach((x,j)=>x.t0=T[j]);
 const au=$('#som'),btn=$('#play'),pos=$('#pos'),tempo=$('#tempo');
 let playing=false,lastK=-2,belled=false,seeking=false;
@@ -251,8 +251,8 @@ function sync(){const t=au.currentTime;let k=-1;says.forEach((x,j)=>{if(x.t0<=t+
   if(playing&&k>lastK&&k>=0){vis(says[k]);const r=says[k].el.getBoundingClientRect();
    if(r.top<0||r.bottom>innerHeight)says[k].el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}
   lastK=k}
- if(playing&&!belled&&t>=146){belled=true;burstAt($('.ass'))}
- if(!seeking)pos.value=t;tempo.textContent=fmt(t)+' / '+fmt(au.duration||151)}
+ if(playing&&!belled&&t>=117.6){belled=true;burstAt($('.ass'))}
+ if(!seeking)pos.value=t;tempo.textContent=fmt(t)+' / '+fmt(au.duration||122.3)}
 function loop(){sync();if(playing)requestAnimationFrame(loop)}
 function play(){const p=au.play();if(p)p.catch(()=>estado('Não foi possível tocar. Carrega outra vez no botão.'))}
 function run(i){const it=items[i];if(!it||it.t0==null)return;au.currentTime=it.t0;lastK=-2;play()}
@@ -266,8 +266,8 @@ au.addEventListener('ended',()=>{playing=false;lastK=-2;belled=false;ui();estado
 au.addEventListener('timeupdate',sync);
 au.addEventListener('loadedmetadata',()=>{pos.max=au.duration;sync()});
 au.addEventListener('error',()=>estado('Não consegui carregar a gravação.'));
-pos.addEventListener('input',()=>{seeking=true;tempo.textContent=fmt(+pos.value)+' / '+fmt(au.duration||151)});
-pos.addEventListener('change',()=>{au.currentTime=+pos.value;seeking=false;lastK=-2;if(+pos.value<58)castle(false);sync()});
+pos.addEventListener('input',()=>{seeking=true;tempo.textContent=fmt(+pos.value)+' / '+fmt(au.duration||122.3)});
+pos.addEventListener('change',()=>{au.currentTime=+pos.value;seeking=false;lastK=-2;if(+pos.value<47.07)castle(false);sync()});
 
 const gb=$('#guiao'),setG=on=>{document.body.classList.toggle('guiao',on);gb.setAttribute('aria-pressed',on)};
 setG(st.get('pn-guiao','0')==='1');

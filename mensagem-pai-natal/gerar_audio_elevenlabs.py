@@ -1,6 +1,6 @@
 """Gera a mensagem com o ElevenLabs (uma só gravação, com tempos por letra),
 acrescenta as pausas do guião, a música, os guizos e o sino, e grava em WAV."""
-import json, sys, base64, subprocess, urllib.request
+import json, sys, os, base64, subprocess, urllib.request, tempfile
 import numpy as np
 import soundfile as sf
 from scipy.signal import butter, sosfilt
@@ -115,6 +115,17 @@ def main(voice_id, out_wav, settings_json="{}", seed="11"):
     x = decode_mp3(d["audio_base64"], out_wav.replace(".wav", "_raw.mp3"))
     al = d.get("normalized_alignment") or d["alignment"]
     chars, st, en = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
+    tempo = float(os.environ.get("TEMPO", "1"))
+    if os.environ.get("TARGET"):
+        tempo = (len(x) / SR) / float(os.environ["TARGET"])
+    if tempo != 1:
+        with tempfile.TemporaryDirectory() as tmp:
+            i, o = os.path.join(tmp, "i.wav"), os.path.join(tmp, "o.wav")
+            sf.write(i, x.astype(np.float32), SR, subtype="FLOAT")
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", i, "-af",
+                            f"rubberband=tempo={tempo}:pitchq=quality:transients=mixed", o], check=True)
+            x, _ = sf.read(o)
+        st = [t / tempo for t in st]; en = [t / tempo for t in en]
     s = "".join(chars)
 
     def pos(phrase, occ):
@@ -162,6 +173,8 @@ def main(voice_id, out_wav, settings_json="{}", seed="11"):
     fi = int(1.2 * SR); fade[:fi] = np.linspace(0, 1, fi)
     mix = voice + mus * duck * fade + fxb * 0.9
     sf.write(out_wav, (mix / max(1.0, np.max(np.abs(mix)) / 0.97)).astype(np.float32), SR, subtype="PCM_24")
+    json.dump({"intro": intro, "tempo": tempo, "cuts": [[c, e] for c, e, _ in cuts], "duration": N / SR,
+               "bell": end + 0.3}, open(out_wav.replace(".wav", "_mix.json"), "w"))
     print("ok", round(N / SR, 1), "s | take", round(len(x) / SR, 1), "s | cuts", [round(c, 2) for c, _, _ in cuts])
 
 if __name__ == "__main__":
