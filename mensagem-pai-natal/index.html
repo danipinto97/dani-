@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mensagem do Pai Natal</title>
-<meta name="claude:search" content="Cartão de Natal animado com uma mensagem do Pai Natal para uma menina, que se pode ouvir em voz alta com música de caixinha de música, guizos de trenó e um sino no fim. Cena noturna com neve a cair, estrelas, um castelo de gelo e o trenó com as renas a passar à frente da lua. O texto acende-se à medida que é lido e pode mostrar as indicações de voz para gravar a mensagem.">
+<meta name="claude:search" content="Cartão de Natal animado com uma mensagem do Pai Natal para uma menina, com uma gravação de voz de Pai Natal, música de caixinha de música, guizos de trenó e um sino no fim. Cena noturna com neve a cair, estrelas, um castelo de gelo e o trenó com as renas a passar à frente da lua. O texto acende-se ao ritmo da gravação e pode mostrar as indicações de voz do guião.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:ital,wght@0,400;0,700;0,800;1,400&display=swap" rel="stylesheet">
@@ -36,6 +36,7 @@ label{display:grid;gap:4px;font-size:15px;color:var(--mute);font-weight:700}
 select{font:16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0f2552;color:var(--ink);padding:0 10px;width:100%}
 input[type=range]{width:100%;height:32px;accent-color:var(--red)}
 .estado{margin:0;font-size:15px;color:#fff}
+.barra{display:flex;align-items:center;gap:12px}.barra input{flex:1}#tempo{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .nota{margin:0;font-size:14px;color:var(--mute)}
 .carta{max-width:68ch;font-size:clamp(18px,2vw,21px);line-height:1.65}
 .carta p{margin:0 0 1em;border-radius:8px}
@@ -129,18 +130,16 @@ body.guiao .dir{display:inline}
 <main class="wrap">
 <section class="leitor" aria-label="Ouvir a mensagem">
 <button id="play" class="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i1" d="M8 5v14l11-7z"/><path class="i2" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span>Ouvir a mensagem</span></button>
+<div class="barra"><input id="pos" type="range" min="0" max="151" step="0.1" value="0" aria-label="Posição na gravação"><span id="tempo">0:00 / 2:31</span></div>
 <div class="chips">
 <button id="denovo" class="chip" type="button">Recomeçar</button>
-<button id="musica" class="chip" type="button" aria-pressed="true">Música de fundo</button>
 <button id="guiao" class="chip" type="button" aria-pressed="false">Indicações de voz</button>
 <button id="copiar" class="chip" type="button">Copiar guião</button>
 </div>
-<label for="voz">Voz<select id="voz"></select></label>
-<label for="tom">Tom (mais grave à esquerda)<input id="tom" type="range" min="0.3" max="1.3" step="0.05" value="0.7"></label>
-<label for="vel">Velocidade<input id="vel" type="range" min="0.6" max="1.2" step="0.05" value="0.88"></label>
 <p id="estado" class="estado" aria-live="polite">Liga o som e carrega em “Ouvir a mensagem”.</p>
-<p class="nota">A mensagem é lida pela voz deste telemóvel ou computador. Para a gravares com a tua própria voz de Pai Natal, liga “Indicações de voz” e segue as pausas e os sussurros.</p>
+<p class="nota">Toca numa frase para ouvir a partir daí. “Indicações de voz” mostra as pausas, os sussurros e os risos do guião.</p>
 </section>
+<audio id="som" src="mensagem.mp3" preload="auto"></audio>
 
 <article id="carta" class="carta">
 <p>Ho, ho, ho! <i class="dir">(voz grave e calorosa, baixinho, como se não quisesse acordar ninguém)</i></p>
@@ -236,127 +235,40 @@ $$('#carta p:not(.ass)').forEach((p,pi)=>{
  p.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();const s=p.querySelector('.c');if(s)run(+s.dataset.i)}});
 });
 
-/* ---------- som ---------- */
-let ac=null,out,mus,noise;
-function ensureAudio(){
- try{
-  if(!ac){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
-   ac=new AC();out=ac.createGain();out.gain.value=.8;out.connect(ac.destination);
-   mus=ac.createGain();mus.gain.value=0;mus.connect(out);
-   noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
-  if(ac.state==='suspended')ac.resume();return true
- }catch(e){return false}}
-function tone(f,t,dur,v,type='sine',dest=out){
- const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.value=f;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05)}
-function bell(t,f){[[1,.22,3],[2.01,.1,2],[2.76,.08,1.6],[5.4,.04,1],[8.93,.02,.6]].forEach(([m,v,d])=>tone(f*m,t,d,v))}
-function ding(){const t=ac.currentTime+.05;bell(t,1174.7);bell(t+.6,1174.7)}
-function twinkle(){const t=ac.currentTime;[2093,2637,3136,4186].forEach((f,i)=>tone(f,t+i*.07,.6,.05))}
-function shimmer(){const t=ac.currentTime;for(let i=0;i<30;i++){const k=i/29;tone(700*2**(k*2.3)*(1+Math.random()*.05),t+k*1.7,.4,.015+.05*k,'triangle')}}
-function chord(){const t=ac.currentTime;[1046.5,1318.5,1568,2093].forEach((f,i)=>tone(f,t+i*.03,2.2,.06));twinkle()}
-function jingle(dur){
- const t0=ac.currentTime;
- for(let s=0;s<dur/.16;s++){
-  const k=s*.16,t=t0+k,v=Math.min(1,k/.8)*Math.min(1,(dur-k)/2.2)*(s%2?.5:1);if(v<.02)continue;
-  for(let j=0;j<5;j++)tone(2600+Math.random()*3800,t+Math.random()*.03,.14,.018*v);
-  const src=ac.createBufferSource(),hp=ac.createBiquadFilter(),g=ac.createGain();
-  src.buffer=noise;hp.type='highpass';hp.frequency.value=6000;
-  g.gain.setValueAtTime(.05*v,t);g.gain.exponentialRampToValueAtTime(.0001,t+.07);
-  src.connect(hp);hp.connect(g);g.connect(out);src.start(t,Math.random()*.5,.1)}}
+/* ---------- gravação ---------- */
+const T=[2.03, 3.59, 9.03, 15.37, 18.68, 24.08, 25.98, 35.8, 42.18, 45.85, 49.91, 58.95, 62.72, 72.6, 79.32, 98.24, 105.67, 110.35, 122.17, 131.85, 140.51];
+const says=items.filter(x=>x.k==='say');says.forEach((x,j)=>x.t0=T[j]);
+const au=$('#som'),btn=$('#play'),pos=$('#pos'),tempo=$('#tempo');
+let playing=false,lastK=-2,belled=false,seeking=false;
+const fmt=v=>{v=Math.max(0,Math.floor(v||0));return Math.floor(v/60)+':'+String(v%60).padStart(2,'0')};
+function ui(){const mid=au.currentTime>0.5&&!au.ended;btn.classList.toggle('on',playing);
+ btn.querySelector('span').textContent=playing?'Pausar':mid?'Continuar':'Ouvir a mensagem';
+ document.body.classList.toggle('tocar',playing||mid)}
+function vis(it){if(it.fx==='disney'){castle(true);burstAt($('#castelo'));burstAt(it.el)}
+ else if(it.fx==='castle')castle(true);else if(it.fx==='flakes')boost=4;else if(it.fx==='sleigh')fly()}
+function sync(){const t=au.currentTime;let k=-1;says.forEach((x,j)=>{if(x.t0<=t+0.05)k=j});
+ if(k!==lastK){says.forEach((x,j)=>{x.el.classList.toggle('feito',j<k);x.el.classList.toggle('on',j===k)});
+  if(playing&&k>lastK&&k>=0){vis(says[k]);const r=says[k].el.getBoundingClientRect();
+   if(r.top<0||r.bottom>innerHeight)says[k].el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}
+  lastK=k}
+ if(playing&&!belled&&t>=146){belled=true;burstAt($('.ass'))}
+ if(!seeking)pos.value=t;tempo.textContent=fmt(t)+' / '+fmt(au.duration||151)}
+function loop(){sync();if(playing)requestAnimationFrame(loop)}
+function play(){const p=au.play();if(p)p.catch(()=>estado('Não foi possível tocar. Carrega outra vez no botão.'))}
+function run(i){const it=items[i];if(!it||it.t0==null)return;au.currentTime=it.t0;lastK=-2;play()}
+btn.addEventListener('click',()=>au.paused?play():au.pause());
+$('#denovo').addEventListener('click',()=>{au.currentTime=0;castle(false);lastK=-2;belled=false;play()});
+$('#carta').addEventListener('click',e=>{const c=e.target.closest('.c');if(c)run(+c.dataset.i)});
+au.addEventListener('play',()=>{playing=true;ui();estado('O Pai Natal está a falar…');loop()});
+au.addEventListener('pause',()=>{playing=false;ui();if(!au.ended)estado('Em pausa.')});
+au.addEventListener('ended',()=>{playing=false;lastK=-2;belled=false;ui();estado('Feliz Natal! Podes ouvir outra vez sempre que quiseres.');
+ setTimeout(()=>{if(!playing){says.forEach(x=>x.el.classList.remove('feito','on'));document.body.classList.remove('tocar')}},4000)});
+au.addEventListener('timeupdate',sync);
+au.addEventListener('loadedmetadata',()=>{pos.max=au.duration;sync()});
+au.addEventListener('error',()=>estado('Não consegui carregar a gravação.'));
+pos.addEventListener('input',()=>{seeking=true;tempo.textContent=fmt(+pos.value)+' / '+fmt(au.duration||151)});
+pos.addEventListener('change',()=>{au.currentTime=+pos.value;seeking=false;lastK=-2;if(+pos.value<58)castle(false);sync()});
 
-/* caixinha de música: Noite Feliz (domínio público) */
-const MEL=[[67,3],[69,1],[67,2],[64,6],[67,3],[69,1],[67,2],[64,6],[74,4],[74,2],[71,6],[72,4],[72,2],[67,6],
- [69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],[69,4],[69,2],[72,3],[71,1],[69,2],[67,3],[69,1],[67,2],[64,6],
- [74,4],[74,2],[77,3],[74,1],[71,2],[72,6],[76,6],[72,2],[67,2],[64,2],[67,3],[65,1],[62,2],[60,12]];
-const hz=m=>440*2**((m-69)/12),E8=.3;
-let musicOn=st.get('pn-musica','1')==='1',mbT=null,mbNext=0,mbI=0,mbStop=null;
-function sched(){while(mbNext<ac.currentTime+.3){
- if(mbI>=MEL.length){mbI=0;mbNext+=6*E8;continue}
- const [m,l]=MEL[mbI++],f=hz(m+12);tone(f,mbNext,1.6,.5,'sine',mus);tone(f*2,mbNext,.6,.12,'sine',mus);tone(f*3,mbNext,.3,.04,'sine',mus);mbNext+=l*E8}}
-function startMusic(){if(!musicOn||!ensureAudio())return;clearTimeout(mbStop);
- mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setTargetAtTime(.075,ac.currentTime,.4);
- if(!mbT){mbNext=ac.currentTime+.15;mbI=0;mbT=setInterval(sched,90)}}
-function stopMusic(){if(!ac)return;mus.gain.cancelScheduledValues(ac.currentTime);mus.gain.setTargetAtTime(0,ac.currentTime,.5);
- clearTimeout(mbStop);mbStop=setTimeout(()=>{clearInterval(mbT);mbT=null},2500)}
-
-/* ---------- voz ---------- */
-const tts=('speechSynthesis' in window)?window.speechSynthesis:null;
-const sel=$('#voz'),tom=$('#tom'),vel=$('#vel');
-tom.value=st.get('pn-tom',tom.value);vel.value=st.get('pn-vel',vel.value);
-let voices=[],voice=null,hasPt=false;
-function score(v){const l=(v.lang||'').toLowerCase().replace('_','-');let s=0;
- if(l.startsWith('pt'))s+=10;if(l==='pt-pt')s+=10;
- if(/duarte|cristiano|daniel|ant[oó]nio|felipe|joaquim|male|masculin/i.test(v.name))s+=4;
- if(/natural|online|enhanced|premium|neural/i.test(v.name))s+=2;return s}
-function loadVoices(){
- if(!tts)return;const all=tts.getVoices();if(!all.length)return;
- const pt=all.filter(v=>/^pt/i.test(v.lang));hasPt=pt.length>0;
- voices=(hasPt?pt:all).slice().sort((a,b)=>score(b)-score(a));
- sel.replaceChildren(...voices.map((v,i)=>{const o=document.createElement('option');o.value=i;o.textContent=`${v.name} (${v.lang})`;return o}));
- let i=voices.findIndex(v=>v.voiceURI===st.get('pn-voz',''));if(i<0)i=0;sel.value=i;voice=voices[i];
- if(!playing)estado(hasPt?'Liga o som e carrega em “Ouvir a mensagem”.':'Não encontrei uma voz portuguesa neste dispositivo. Escolhe outra voz ou lê tu a mensagem enquanto ela se acende.')}
-if(tts){loadVoices();tts.addEventListener?.('voiceschanged',loadVoices)}
-setTimeout(()=>{if(!voices.length&&!playing){sel.closest('label').hidden=true;
- estado('Este navegador não lê em voz alta: a mensagem acende-se sozinha, com música e sinos, para alguém a ler com voz de Pai Natal.')}},1500);
-
-const spoken=t=>t.replace(/Shhh\.\.\./g,'Chiu...');
-const wait=ms=>new Promise(r=>setTimeout(r,ms));
-function speak(it){
- const txt=spoken(it.t),words=txt.split(/\s+/).length;
- if(!tts||!voices.length)return wait(words*430+500);
- return new Promise(res=>{
-  const u=new SpeechSynthesisUtterance(txt),v=+vel.value;window.__u=u;
-  if(voice){u.voice=voice;u.lang=voice.lang}else u.lang='pt-PT';
-  u.pitch=+tom.value;u.rate=v*(it.mode==='sus'?.88:it.mode==='soft'?.93:1);u.volume=it.mode==='sus'?.55:it.mode==='soft'?.8:1;
-  let done=false;const fin=()=>{if(!done){done=true;clearTimeout(to);res()}},to=setTimeout(fin,words*900/v+4000);
-  u.onend=fin;u.onerror=fin;tts.speak(u)})}
-function preview(){if(playing||!tts||!voice)return;tts.cancel();
- const u=new SpeechSynthesisUtterance('Ho, ho, ho! Olá, Alice!');u.voice=voice;u.lang=voice.lang;u.pitch=+tom.value;u.rate=+vel.value;window.__u=u;tts.speak(u)}
-
-/* ---------- efeitos ---------- */
-function fx(name,it){
- if(!name)return;const a=ensureAudio();
- if(name==='shimmer'){a&&shimmer()}
- else if(name==='twinkle'){a&&twinkle()}
- else if(name==='bell'){a&&ding();burstAt($('.ass'))}
- else if(name==='disney'){a&&chord();castle(true);burstAt($('#castelo'));burstAt(it.el)}
- else if(name==='castle'){castle(true);a&&twinkle()}
- else if(name==='flakes'){boost=4}
- else if(name==='sleigh'){a&&jingle(6.5);fly()}}
-
-/* ---------- leitor ---------- */
-let tok=0,pos=0,playing=false;
-const btn=$('#play');
-function ui(){btn.classList.toggle('on',playing);
- btn.querySelector('span').textContent=playing?'Pausar':pos>0?'Continuar':'Ouvir a mensagem';
- document.body.classList.toggle('tocar',playing||pos>0)}
-function mark(k){items.forEach((x,j)=>{if(x.el){x.el.classList.toggle('feito',j<k);x.el.classList.toggle('on',j===k)}});
- const r=items[k].el.getBoundingClientRect();if(r.top<0||r.bottom>innerHeight)items[k].el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}
-async function run(from){
- const my=++tok;playing=true;
- if(tts&&(tts.speaking||tts.pending))tts.cancel();
- ensureAudio();startMusic();
- if(from===0)castle(false);
- ui();estado('O Pai Natal está a falar…');
- for(let k=from;k<items.length;k++){
-  if(my!==tok)return;pos=k;const it=items[k];
-  if(it.k==='say'){mark(k);fx(it.fx,it);await speak(it);if(my!==tok)return;
-   it.el.classList.remove('on');it.el.classList.add('feito');await wait(it.mode==='sus'?350:220)}
-  else{fx(it.fx,it);if(it.pause)await wait(it.pause)}}
- if(my!==tok)return;
- playing=false;pos=0;stopMusic();ui();estado('Feliz Natal! Podes ouvir outra vez sempre que quiseres.');
- setTimeout(()=>{if(!playing&&pos===0){items.forEach(x=>x.el&&x.el.classList.remove('feito','on'));document.body.classList.remove('tocar')}},4000)}
-function pause(){tok++;playing=false;if(tts)tts.cancel();stopMusic();
- let k=pos;while(k>0&&items[k].k!=='say')k--;pos=k;ui();estado('Em pausa.')}
-
-btn.addEventListener('click',()=>playing?pause():run(pos));
-$('#denovo').addEventListener('click',()=>run(0));
-$('#carta').addEventListener('click',e=>{const s=e.target.closest('.c');if(s)run(+s.dataset.i)});
-
-const mb=$('#musica');mb.setAttribute('aria-pressed',musicOn);
-mb.addEventListener('click',()=>{musicOn=!musicOn;mb.setAttribute('aria-pressed',musicOn);st.set('pn-musica',musicOn?'1':'0');
- if(playing){musicOn?startMusic():stopMusic()}});
 const gb=$('#guiao'),setG=on=>{document.body.classList.toggle('guiao',on);gb.setAttribute('aria-pressed',on)};
 setG(st.get('pn-guiao','0')==='1');
 gb.addEventListener('click',()=>{const on=!document.body.classList.contains('guiao');setG(on);st.set('pn-guiao',on?'1':'0')});
@@ -364,9 +276,6 @@ $('#copiar').addEventListener('click',()=>{
  const txt=$$('#carta p:not(.ass)').map(p=>p.textContent.replace(/\s+/g,' ').trim()).join('\n\n');
  if(!navigator.clipboard){estado('Este navegador não deixa copiar daqui.');return}
  navigator.clipboard.writeText(txt).then(()=>estado('Guião copiado, com as indicações de voz.'),()=>estado('Não foi possível copiar o guião.'))});
-sel.addEventListener('change',()=>{voice=voices[+sel.value]||null;if(voice)st.set('pn-voz',voice.voiceURI);preview()});
-tom.addEventListener('change',()=>{st.set('pn-tom',tom.value);preview()});
-vel.addEventListener('change',()=>{st.set('pn-vel',vel.value);preview()});
 
 /* ---------- neve e brilhos ---------- */
 const cv=$('#neve'),ctx=cv.getContext('2d');
