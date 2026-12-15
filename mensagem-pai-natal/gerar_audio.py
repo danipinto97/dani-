@@ -8,6 +8,8 @@ from kokoro_onnx import Kokoro
 LANG = sys.argv[1]          # "pt" (Portugal) or "pt-br"
 OUT = sys.argv[2]           # wav path
 VOICE = sys.argv[3] if len(sys.argv) > 3 else "pm_santa"
+SHIFT = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0   # semitones
+import subprocess, tempfile, os
 SR = 48000
 rng = np.random.default_rng(7)
 
@@ -119,7 +121,22 @@ def tts(kind, payload, o):
         a = 0.45 * a + 0.75 * w
         a = a / rms(a) * db(-20)
     a = resample_poly(a, SR // 1000, sr // 1000)
+    if SHIFT:
+        a = deepen(a)
     return a * db(g), ph
+
+def deepen(a):
+    with tempfile.TemporaryDirectory() as d:
+        i, o = os.path.join(d, "i.wav"), os.path.join(d, "o.wav")
+        sf.write(i, np.concatenate([np.zeros(2400), a, np.zeros(9600)]).astype(np.float32), SR, subtype="FLOAT")
+        r = 2 ** (SHIFT / 12)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", i, "-af",
+                        f"rubberband=pitch={r:.5f}:formant=preserved:pitchq=quality,bass=g=3:f=170", o], check=True)
+        b, _ = sf.read(o)
+    b = b[2400:]
+    nz = np.where(np.abs(b) > 1e-4)[0]
+    b = b[: nz[-1] + 1] if len(nz) else b
+    return b / rms(b) * rms(a)
 
 # ---------- sound effects ----------
 def env_tone(f, dur, vol, att=0.006):
