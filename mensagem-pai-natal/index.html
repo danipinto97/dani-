@@ -36,7 +36,8 @@ label{display:grid;gap:4px;font-size:15px;color:var(--mute);font-weight:700}
 select{font:16px Nunito,sans-serif;min-height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:#0f2552;color:var(--ink);padding:0 10px;width:100%}
 input[type=range]{width:100%;height:32px;accent-color:var(--red)}
 .estado{margin:0;font-size:15px;color:#fff}
-.barra{display:flex;align-items:center;gap:12px}.barra input{flex:1}#tempo{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.barra{display:flex;align-items:center;gap:12px}.barra input{flex:1}fieldset.vels{border:0;margin:0;padding:0;min-width:0}.vels legend{padding:0;margin:0 0 6px;font-size:15px;color:var(--mute);font-weight:700}#vels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#vels .chip{padding:0 4px}
+#tempo{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .nota{margin:0;font-size:14px;color:var(--mute)}
 .carta{max-width:68ch;font-size:clamp(18px,2vw,21px);line-height:1.65}
 .carta p{margin:0 0 1em;border-radius:8px}
@@ -156,7 +157,8 @@ body.guiao .dir{display:inline}
 <main class="wrap">
 <section class="leitor" aria-label="Ouvir a mensagem">
 <button id="play" class="play" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i1" d="M8 5v14l11-7z"/><path class="i2" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg><span>Ouvir a mensagem</span></button>
-<div class="barra"><input id="pos" type="range" min="0" max="122.3" step="0.1" value="0" aria-label="Posição na gravação"><span id="tempo">0:00 / 2:02</span></div>
+<div class="barra"><input id="pos" type="range" min="0" max="110.1" step="0.1" value="0" aria-label="Posição na gravação"><span id="tempo">0:00 / 1:50</span></div>
+<fieldset class="vels"><legend>Velocidade da voz</legend><div class="chips" id="vels"><button type="button" class="chip" data-v="100" aria-pressed="false">Normal</button><button type="button" class="chip" data-v="125" aria-pressed="false">+25%</button><button type="button" class="chip" data-v="140" aria-pressed="true">+40%</button><button type="button" class="chip" data-v="155" aria-pressed="false">+55%</button></div></fieldset>
 <div class="chips">
 <button id="denovo" class="chip" type="button">Recomeçar</button>
 <button id="guiao" class="chip" type="button" aria-pressed="false">Indicações de voz</button>
@@ -165,7 +167,7 @@ body.guiao .dir{display:inline}
 <p id="estado" class="estado" aria-live="polite">Liga o som e carrega em “Ouvir a mensagem”.</p>
 <p class="nota">Toca numa frase para ouvir a partir daí. “Indicações de voz” mostra as pausas, os sussurros e os risos do guião.</p>
 </section>
-<audio id="som" src="mensagem.mp3" preload="auto"></audio>
+<audio id="som" src="voz-140.mp3" preload="auto"></audio>
 
 <article id="carta" class="carta">
 <p>Ho, ho, ho! <i class="dir">(voz grave e calorosa, baixinho, como se não quisesse acordar ninguém)</i></p>
@@ -269,8 +271,9 @@ $$('#carta p:not(.ass)').forEach((p,pi)=>{
 });
 
 /* ---------- gravação ---------- */
-const T=[2.0, 3.19, 7.62, 11.9, 14.97, 18.51, 19.92, 26.79, 30.79, 33.92, 36.48, 43.23, 46.85, 54.05, 57.96, 70.21, 75.45, 79.04, 87.2, 94.71, 100.9];
-const says=items.filter(x=>x.k==='say');says.forEach((x,j)=>x.t0=T[j]);
+const VERS={"100": {"id": "100", "src": "voz-100.mp3", "T": [2.03, 3.59, 9.03, 15.37, 18.68, 24.08, 25.98, 35.8, 42.18, 45.85, 49.91, 58.95, 62.72, 72.6, 79.32, 98.24, 105.67, 110.35, 122.17, 131.85, 140.51], "bell": 146.12, "dur": 150.82}, "125": {"id": "125", "src": "voz-125.mp3", "T": [2.02, 3.35, 8.31, 13.11, 16.55, 20.52, 22.09, 29.79, 34.27, 37.78, 40.65, 48.07, 52.12, 60.18, 64.56, 78.28, 84.14, 88.17, 97.31, 105.72, 112.6], "bell": 117.6, "dur": 122.3}, "140": {"id": "140", "src": "voz-140.mp3", "T": [2.0, 3.19, 7.62, 11.9, 14.97, 18.51, 19.92, 26.79, 30.79, 33.92, 36.48, 43.23, 46.85, 54.05, 57.96, 70.21, 75.45, 79.04, 87.2, 94.71, 100.9], "bell": 105.4, "dur": 110.1}, "155": {"id": "155", "src": "voz-155.mp3", "T": [1.98, 3.05, 7.05, 10.93, 13.7, 16.9, 18.17, 24.38, 27.99, 30.82, 33.14, 39.35, 42.62, 49.13, 52.66, 63.73, 68.46, 71.71, 79.08, 85.86, 91.51], "bell": 95.6, "dur": 100.3}};
+let V=VERS[st.get('pn-velvoz','140')]||VERS['140'];
+const says=items.filter(x=>x.k==='say'),setT=()=>says.forEach((x,j)=>x.t0=V.T[j]);setT();
 const au=$('#som'),btn=$('#play'),pos=$('#pos'),tempo=$('#tempo');
 let playing=false,lastK=-2,belled=false,seeking=false;
 const fmt=v=>{v=Math.max(0,Math.floor(v||0));return Math.floor(v/60)+':'+String(v%60).padStart(2,'0')};
@@ -284,8 +287,8 @@ function sync(){const t=au.currentTime;let k=-1;says.forEach((x,j)=>{if(x.t0<=t+
   if(playing&&k>lastK&&k>=0){vis(says[k]);const r=says[k].el.getBoundingClientRect();
    if(r.top<0||r.bottom>innerHeight)says[k].el.scrollIntoView({block:'center',behavior:reduce?'auto':'smooth'})}
   lastK=k}
- if(playing&&!belled&&t>=117.6){belled=true;burstAt($('.ass'))}
- if(!seeking)pos.value=t;tempo.textContent=fmt(t)+' / '+fmt(au.duration||122.3)}
+ if(playing&&!belled&&t>=V.bell){belled=true;burstAt($('.ass'))}
+ if(!seeking)pos.value=t;tempo.textContent=fmt(t)+' / '+fmt(au.duration||V.dur)}
 function loop(){sync();if(playing)requestAnimationFrame(loop)}
 function play(){const p=au.play();if(p)p.catch(()=>estado('Não foi possível tocar. Carrega outra vez no botão.'))}
 function run(i){const it=items[i];if(!it||it.t0==null)return;au.currentTime=it.t0;lastK=-2;play()}
@@ -299,9 +302,17 @@ au.addEventListener('ended',()=>{playing=false;lastK=-2;belled=false;ui();estado
 au.addEventListener('timeupdate',sync);
 au.addEventListener('loadedmetadata',()=>{pos.max=au.duration;sync()});
 au.addEventListener('error',()=>estado('Não consegui carregar a gravação.'));
-pos.addEventListener('input',()=>{seeking=true;tempo.textContent=fmt(+pos.value)+' / '+fmt(au.duration||122.3)});
-pos.addEventListener('change',()=>{au.currentTime=+pos.value;seeking=false;lastK=-2;if(+pos.value<47.07)castle(false);sync()});
+pos.addEventListener('input',()=>{seeking=true;tempo.textContent=fmt(+pos.value)+' / '+fmt(au.duration||V.dur)});
+pos.addEventListener('change',()=>{au.currentTime=+pos.value;seeking=false;lastK=-2;if(+pos.value<says.find(x=>x.fx==='disney').t0-1){castle(false);dream(false)}sync()});
 
+function velUI(){$$('#vels .chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===V.id))}
+function setVel(id){const nv=VERS[id];if(!nv||nv===V)return;const t=au.currentTime,was=playing;let k=-1;says.forEach((x,j)=>{if(x.t0<=t)k=j});
+ let nt=t;if(k>=0){const a0=V.T[k],a1=k+1<says.length?V.T[k+1]:V.dur,b0=nv.T[k],b1=k+1<says.length?nv.T[k+1]:nv.dur;nt=b0+(t-a0)*(b1-b0)/Math.max(.01,a1-a0)}
+ V=nv;setT();st.set('pn-velvoz',id);velUI();
+ au.addEventListener('loadedmetadata',()=>{au.currentTime=Math.max(0,Math.min(nt,V.dur-.5));lastK=-2;if(was)play();else{ui();sync()}},{once:true});
+ au.src=V.src;au.load();estado(was?'O Pai Natal está a falar…':'Velocidade da voz alterada.')}
+$('#vels').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setVel(b.dataset.v)});
+velUI();if(au.getAttribute('src')!==V.src){au.src=V.src}
 const gb=$('#guiao'),setG=on=>{document.body.classList.toggle('guiao',on);gb.setAttribute('aria-pressed',on)};
 setG(st.get('pn-guiao','0')==='1');
 gb.addEventListener('click',()=>{const on=!document.body.classList.contains('guiao');setG(on);st.set('pn-guiao',on?'1':'0')});
