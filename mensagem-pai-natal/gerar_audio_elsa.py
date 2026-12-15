@@ -57,8 +57,7 @@ mark(9); say("O Olaf mandou-me dizer que já está a ensaiar os abraços quentin
 mark(10); say("Agora, Alice, tenho um pedido."); gap(0.6)
 say("Continua a ser uma menina muito querida, dá muitos beijinhos à tua família e leva um casaquinho bem quente para a viagem.", mode="soft"); gap(G + 0.1)
 mark(11); say("Agora tenho de ir, que o Pai Natal ainda tem muitas casas para visitar! As renas estão à nossa espera lá fora."); gap(0.4)
-fx("sleigh"); say("Se ouvires guizos lá longe, somos nós a voar no trenó!"); gap(0.5)
-ho(HO3, voice="pm_santa", gain=-11, far=True, speed=0.86, keep_t=True); gap(1.6)
+fx("sleigh"); say("Se ouvires guizos lá longe, somos nós a voar no trenó!"); gap(2.4)
 mark(12); say("Feliz Natal, Alice! Um beijinho grande da Elsa!"); gap(0.45); fx("bell"); gap(4.5)
 
 BASE_SPEED = 0.9
