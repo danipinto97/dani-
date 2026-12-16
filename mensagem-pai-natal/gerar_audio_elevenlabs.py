@@ -4,6 +4,7 @@ import json, sys, os, base64, subprocess, urllib.request, tempfile
 import numpy as np
 import soundfile as sf
 from scipy.signal import butter, sosfilt
+from scipy.ndimage import uniform_filter1d
 
 SR = 48000
 rng = np.random.default_rng(7)
@@ -166,12 +167,18 @@ def main(voice_id, out_wav, settings_json="{}", seed="11"):
     place(fxb, sfx("bell"), end + 0.3)
 
     voice = voice / rms(voice[np.abs(voice) > 1e-3]) * db(-19)
+    if os.environ.get("DUMP"):
+        sf.write(out_wav.replace(".wav", "_voice.wav"), (voice / max(1.0, np.max(np.abs(voice)) / 0.97)).astype(np.float32), SR, subtype="FLOAT")
+        json.dump({"chars": chars, "st": [remap(t) for t in st], "en": [remap(t) for t in en]},
+                  open(out_wav.replace(".wav", "_chars.json"), "w"), ensure_ascii=False)
     mus = music_box(N); mus = mus / rms(mus) * db(-35)
-    venv = np.sqrt(np.convolve(voice ** 2, np.ones(int(.25 * SR)) / int(.25 * SR), "same"))
-    duck = np.convolve(1 - 0.5 * np.clip(venv / db(-25), 0, 1), np.ones(int(.3 * SR)) / int(.3 * SR), "same")
+    venv = np.sqrt(np.maximum(uniform_filter1d(voice ** 2, int(.25 * SR)), 0))  # evita raízes de negativos (NaN)
+    duck = uniform_filter1d(1 - 0.5 * np.clip(venv / db(-25), 0, 1), int(.3 * SR))
     fade = np.ones(N); fo = int(3.5 * SR); fade[-fo:] = np.linspace(1, 0, fo) ** 2
     fi = int(1.2 * SR); fade[:fi] = np.linspace(0, 1, fi)
     mix = voice + mus * duck * fade + fxb * 0.9
+    if not np.isfinite(mix).all():
+        raise SystemExit("mistura com valores inválidos (NaN)")
     sf.write(out_wav, (mix / max(1.0, np.max(np.abs(mix)) / 0.97)).astype(np.float32), SR, subtype="PCM_24")
     json.dump({"intro": intro, "tempo": tempo, "cuts": [[c, e] for c, e, _ in cuts], "duration": N / SR,
                "bell": end + 0.3}, open(out_wav.replace(".wav", "_mix.json"), "w"))
